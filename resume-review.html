@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumix — AI Resume Review</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #030014;
+            --text-primary: #ffffff;
+            --text-secondary: #b4b4b4;
+            --primary-purple: #8b5cf6;
+            --primary-gradient: linear-gradient(90deg, #8b5cf6 0%, #d946ef 100%);
+            --nav-bg: rgba(15, 12, 41, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(20, 15, 50, 0.4);
+            --glass-blur: blur(20px);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+            --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+            --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 16px;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(217, 70, 239, 0.15) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding-top: 100px;
+            /* Space for fixed nav */
+        }
+
+        /* ===== FLOATING NAVBAR ===== */
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 1000px;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: var(--nav-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 100px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-body);
+            font-weight: 700;
+            color: white;
+            font-size: 18px;
+        }
+
+        .logo-text {
+            font-family: var(--font-body);
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links li a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            transition: color 0.3s;
+        }
+
+        .nav-links li a:hover,
+        .nav-links li a.active {
+            color: white;
+        }
+
+        .btn-nav-primary {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .btn-nav-primary:hover {
+            transform: scale(1.05);
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            max-width: 1200px;
+            /* Widen layout */
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeIn 0.8s ease-out;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .page-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 2.75rem);
+            font-weight: 700;
+            font-style: italic;
+            font-variation-settings: 'SOFT' 100, 'WONK' 1;
+            margin-bottom: 16px;
+            color: #f5f3ff;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+
+        .page-subtitle {
+            font-family: var(--font-body);
+            font-size: 17px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            line-height: 1.65;
+            max-width: 520px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* ===== UPLOAD SECTION ===== */
+        .upload-card {
+            max-width: 800px;
+            /* Keep upload centered */
+            margin: 0 auto 60px;
+            background: linear-gradient(180deg, rgba(20, 15, 40, 0.6) 0%, rgba(10, 5, 25, 0.4) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-radius: 24px;
+            padding: 50px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+            animation: slideUp 0.8s ease-out 0.2s both;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-card:hover {
+            border-color: rgba(139, 92, 246, 0.4);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .drop-zone {
+            border: 2px dashed rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--primary-purple);
+            background: rgba(139, 92, 246, 0.08);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #d8b4fe;
+            display: block;
+        }
+
+        .upload-text {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 8px;
+            display: block;
+            letter-spacing: -0.01em;
+        }
+
+        .upload-subtext {
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Job Description Area */
+        .job-desc-area {
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .job-textarea {
+            width: 100%;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            font-family: var(--font-body);
+            font-size: 15px;
+            line-height: 1.5;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .job-textarea:focus {
+            outline: none;
+            border-color: var(--primary-purple);
+        }
+
+        .action-btn {
+            font-family: var(--font-body);
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-top: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(139, 92, 246, 0.5);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== RESULTS SECTION ===== */
+        .results-section {
+            display: none;
+            /* Hidden by default */
+            margin-top: 40px;
+        }
+
+        .scores-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        /* ANIMATED GLASS CARD */
+        .glass-animate {
+            background: linear-gradient(180deg, rgba(20, 15, 40, 0.7) 0%, rgba(10, 5, 25, 0.5) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: transform 0.4s ease, border-color 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Hover Glow Effect */
+        .glass-animate::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.8), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .glass-animate:hover {
+            transform: translateY(-8px);
+            border-color: rgba(139, 92, 246, 0.5);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .glass-animate:hover::before {
+            opacity: 1;
+        }
+
+        /* Specific padding for score cards */
+        .score-card {
+            padding: 30px;
+            text-align: center;
+        }
+
+        /* Staggered Animation Classes */
+        .animate-in {
+            animation: fadeInUp 0.8s ease-out forwards;
+        }
+
+        .delay-1 {
+            animation-delay: 0.1s;
+        }
+
+        .delay-2 {
+            animation-delay: 0.2s;
+        }
+
+        .delay-3 {
+            animation-delay: 0.3s;
+        }
+
+        .delay-4 {
+            animation-delay: 0.4s;
+        }
+
+        .delay-5 {
+            animation-delay: 0.5s;
+        }
+
+        .delay-6 {
+            animation-delay: 0.6s;
+        }
+
+        .circular-chart {
+            display: block;
+            margin: 10px auto 20px;
+            max-width: 80%;
+            max-height: 200px;
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 2.5;
+        }
+
+        .circle {
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            animation: progress 1.5s ease-out forwards;
+        }
+
+        .percentage {
+            fill: white;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+
+        .score-label {
+            display: block;
+            margin-top: 15px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* COLORS FOR GAUGES */
+        .stroke-green {
+            stroke: var(--success);
+            color: var(--success);
+        }
+
+        .stroke-yellow {
+            stroke: var(--warning);
+            color: var(--warning);
+        }
+
+        .stroke-red {
+            stroke: var(--danger);
+            color: var(--danger);
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr;
+            /* More space for content */
+            gap: 30px;
+        }
+
+        .analysis-card {
+            padding: 30px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 700;
+            font-variation-settings: 'SOFT' 80, 'WONK' 0;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            letter-spacing: -0.02em;
+        }
+
+        .feedback-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--primary-purple);
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .feedback-item.positive {
+            border-left-color: var(--success);
+        }
+
+        .feedback-item.critical {
+            border-left-color: var(--danger);
+        }
+
+        .feedback-item.improvement {
+            border-left-color: var(--warning);
+        }
+
+        .feedback-category {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+            opacity: 0.75;
+        }
+
+        .feedback-text {
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .skill-tag {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 13px;
+            margin: 0 6px 6px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .skill-present {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #d1fae5;
+        }
+
+        .skill-missing {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #fee2e2;
+        }
+
+        /* Loading Animation */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 0, 20, 0.9);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(139, 92, 246, 0.1);
+            border-top-color: var(--primary-purple);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 600;
+            font-style: italic;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes progress {
+            0% {
+                stroke-dasharray: 0 100;
+            }
+        }
+
+        /* Responsive */
+        /* ===== BUILD RESUME CTA ===== */
+        .build-resume-cta {
+            max-width: 640px;
+            margin: 50px auto 40px;
+            padding: 36px 32px 32px;
+            text-align: center;
+            background: linear-gradient(165deg, rgba(16, 185, 129, 0.12) 0%, rgba(20, 15, 50, 0.55) 45%, rgba(10, 5, 25, 0.7) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 24px;
+            box-shadow:
+                0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+                0 24px 48px rgba(0, 0, 0, 0.35),
+                0 0 60px rgba(16, 185, 129, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .build-resume-cta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #34d399, #10b981, transparent);
+        }
+
+        .build-resume-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #6ee7b7;
+            margin-bottom: 14px;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .build-resume-title {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 700;
+            font-variation-settings: 'SOFT' 100, 'WONK' 1;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+
+        .build-resume-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+            max-width: 480px;
+            margin: 0 auto 24px;
+        }
+
+        .btn-build-resume {
+            font-family: var(--font-body);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 18px 36px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #fff;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #34d399 0%, #10b981 45%, #059669 100%);
+            box-shadow:
+                0 4px 0 #047857,
+                0 12px 32px rgba(16, 185, 129, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-build-resume::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-build-resume:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow:
+                0 6px 0 #047857,
+                0 18px 40px rgba(16, 185, 129, 0.55);
+            filter: brightness(1.05);
+        }
+
+        .btn-build-resume:hover:not(:disabled)::after {
+            left: 120%;
+        }
+
+        .btn-build-resume:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow:
+                0 2px 0 #047857,
+                0 8px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        .btn-build-resume:disabled {
+            opacity: 0.75;
+            cursor: wait;
+            transform: none;
+            filter: grayscale(0.2);
+        }
+
+        .btn-build-resume .btn-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+        .btn-build-resume .btn-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        .btn-build-resume.is-loading .btn-spinner {
+            display: block;
+        }
+
+        .btn-build-resume.is-loading .btn-icon {
+            display: none;
+        }
+
+        .build-resume-features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .build-feature-pill {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            color: #a7f3d0;
+            padding: 6px 12px;
+            border-radius: 50px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .scores-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .build-resume-cta {
+                padding: 28px 20px 24px;
+            }
+
+            .btn-build-resume {
+                width: 100%;
+                padding: 16px 24px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAV BAR -->
+    <nav>
+        <div class="nav-left">
+            <a href="/" class="logo-container">
+                <div class="logo-icon">R</div>
+                <span class="logo-text">Resumix</span>
+            </a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/resume-review.html" class="active">Resume Review</a></li>
+        </ul>
+    </nav>
+
+    <!-- LOADING OVERLAY -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Analyzing your resume... This may take a minute.</div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <div class="header-section">
+            <h1 class="page-title">Hire-ready feedback in minutes</h1>
+            <p class="page-subtitle">Upload your resume for ATS scoring, recruiter-style critique, and a polished PDF
+                export—calibrated for 2026 hiring.</p>
+        </div>
+
+        <!-- UPLOAD SECTION -->
+        <div class="upload-card" id="uploadSection">
+            <div class="drop-zone" id="dropZone">
+                <span class="upload-icon">Resume</span>
+                <span class="upload-text">Drag & Drop your Resume (PDF)</span>
+                <span class="upload-subtext">or click to browse</span>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.doc,.docx">
+            </div>
+
+            <div class="job-desc-area">
+                <label class="form-label">Target Job Description (Optional)</label>
+                <textarea class="job-textarea" id="jobDesc"
+                    placeholder="Paste the job description here to get a match score..."></textarea>
+            </div>
+
+            <button class="action-btn" id="analyzeBtn">Analyze Resume</button>
+        </div>
+
+        <!-- RESULTS SECTION -->
+        <div class="results-section" id="resultsSection">
+
+            <!-- SCORES -->
+            <div class="scores-grid">
+                <div class="score-card glass-animate animate-in delay-1">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle stroke-green" id="atsCircle" stroke-dasharray="0, 100"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage" id="atsText">0%</text>
+                    </svg>
+                    <span class="score-label">ATS Score</span>
+                </div>
+                <div class="score-card glass-animate animate-in delay-2">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle stroke-yellow" id="contentCircle" stroke-dasharray="0, 100"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage" id="contentText">0%</text>
+                    </svg>
+                    <span class="score-label">Content Quality</span>
+                </div>
+                <div class="score-card glass-animate animate-in delay-3">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle stroke-red" id="matchCircle" stroke-dasharray="0, 100"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage" id="matchText">0%</text>
+                    </svg>
+                    <span class="score-label">Keyword Match</span>
+                </div>
+            </div>
+
+
+            <div class="analysis-grid">
+                <!-- LEFT COL -->
+                <div class="col-main">
+
+                    <!-- REJECTION REASONS -->
+                    <div class="analysis-card glass-animate animate-in delay-4"
+                        style="border-color: rgba(239, 68, 68, 0.4);">
+                        <div class="card-header" style="color: #fca5a5;">
+                            <span>Why Recruiters Might Say No</span>
+                        </div>
+                        <div id="rejectionContainer">
+                            <!-- Injected JS -->
+                        </div>
+                    </div>
+
+                    <!-- GENERAL FEEDBACK -->
+                    <div class="analysis-card glass-animate animate-in delay-5">
+                        <div class="card-header">
+                            <span>Detailed Feedback</span>
+                        </div>
+                        <div id="feedbackContainer">
+                            <!-- Injected JS -->
+                        </div>
+                    </div>
+
+                    <!-- JOB MACTH -->
+                    <div class="analysis-card glass-animate animate-in delay-6" id="jobMatchCard">
+                        <div class="card-header">
+                            <span>Job Match Analysis</span>
+                        </div>
+                        <div id="jobMatchContainer">
+                            <p style="color: grey;">No job description provided.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- RIGHT COL -->
+                <div class="col-side">
+                    <!-- SKILLS -->
+                    <div class="analysis-card glass-animate animate-in delay-5">
+                        <div class="card-header">
+                            <span>Skill Gaps</span>
+                        </div>
+                        <div id="skillsContainer">
+                            <!-- Injected JS -->
+                        </div>
+                    </div>
+
+                    <!-- RESUME LENGTH -->
+                    <div class="analysis-card glass-animate animate-in delay-6">
+                        <div class="card-header">
+                            <span>Length Check</span>
+                        </div>
+                        <div id="lengthContainer">
+                            <!-- Injected JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="build-resume-cta glass-animate animate-in delay-6">
+                <div class="build-resume-eyebrow">
+                    <span>Export ready</span>
+                </div>
+                <h2 class="build-resume-title">Build my resume</h2>
+                <p class="build-resume-desc">
+                    Turn your analysis into a polished, ATS-friendly PDF—grammar fixes, stronger bullets, and clean
+                    formatting in one click.
+                </p>
+                <button type="button" class="btn-build-resume" id="buildResumeBtn">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="12" y1="18" x2="12" y2="12" />
+                        <line x1="9" y1="15" x2="15" y2="15" />
+                    </svg>
+                    <span class="btn-label">Build my resume</span>
+                </button>
+                <div class="build-resume-features">
+                    <span class="build-feature-pill">Grammar &amp; phrasing</span>
+                    <span class="build-feature-pill">ATS-friendly layout</span>
+                    <span class="build-feature-pill">Instant PDF download</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const resultsSection = document.getElementById('resultsSection');
+        const uploadSection = document.getElementById('uploadSection');
+        const jobDescInput = document.getElementById('jobDesc');
+        const buildResumeBtn = document.getElementById('buildResumeBtn');
+        let currentResumeText = '';
+
+        // Drag and Drop
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelect();
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                document.querySelector('.upload-text').innerText = file.name;
+                document.querySelector('.upload-icon').innerText = 'Ready';
+            }
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (fileInput.files.length === 0) {
+                alert('Please upload a resume first.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('resume', fileInput.files[0]);
+            formData.append('jobDescription', jobDescInput.value);
+
+            showLoading(true);
+
+            try {
+                // Use the backend server logic
+                const response = await fetch('/api/analyze-resume', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Analysis failed');
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                console.error(error);
+                alert('An error occurred during analysis. Run "npm start" in the Resumix folder, then open http://localhost:5001');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        buildResumeBtn.addEventListener('click', async () => {
+            if (!currentResumeText) {
+                alert('No resume data available. Please analyze a resume first.');
+                return;
+            }
+
+            const btnLabel = buildResumeBtn.querySelector('.btn-label');
+            buildResumeBtn.disabled = true;
+            buildResumeBtn.classList.add('is-loading');
+            if (btnLabel) btnLabel.textContent = 'Building your PDF…';
+
+            try {
+                const response = await fetch('/api/build-resume', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ resumeText: currentResumeText })
+                });
+
+                if (!response.ok) throw new Error('Build failed');
+
+                // Download Blob
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Resumix_Resume.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+            } catch (error) {
+                console.error(error);
+                alert('Failed to build resume. Please try again.');
+            } finally {
+                buildResumeBtn.disabled = false;
+                buildResumeBtn.classList.remove('is-loading');
+                if (btnLabel) btnLabel.textContent = 'Build my resume';
+            }
+        });
+
+        function showLoading(show) {
+            loadingOverlay.style.display = show ? 'flex' : 'none';
+        }
+
+        function displayResults(data) {
+            currentResumeText = data.resumeText;
+            uploadSection.style.display = 'none';
+            resultsSection.style.display = 'block';
+
+            // Scores
+            setScore('ats', data.scores.ats);
+            setScore('content', data.scores.content);
+            setScore('match', data.scores.keyword);
+
+            // Rejection Reasons
+            const rejHTML = data.rejectionReasons.map(r => `
+                <div class="feedback-item critical">
+                    <div class="feedback-category">${r.reason}</div>
+                    <div class="feedback-text">${r.details}</div>
+                </div>
+            `).join('');
+            document.getElementById('rejectionContainer').innerHTML = rejHTML;
+
+            // General Feedback
+            const feedHTML = data.generalFeedback.map(f => `
+                <div class="feedback-item ${f.type === 'positive' ? 'positive' : 'improvement'}">
+                    <div class="feedback-category">${f.category}</div>
+                    <div class="feedback-text">${f.text}</div>
+                </div>
+            `).join('');
+            document.getElementById('feedbackContainer').innerHTML = feedHTML;
+
+            // Job Match
+            if (data.jobMatch) {
+                const jm = data.jobMatch;
+                let html = `
+                    <div class="feedback-item ${jm.matchPercentage > 70 ? 'positive' : 'improvement'}">
+                        <div class="feedback-category">Match Score: ${jm.matchPercentage}%</div>
+                        <div class="feedback-text">
+                            <strong>Missing Keywords:</strong> ${jm.missingKeywords.join(', ') || 'None'}
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <div class="feedback-category">Suggestions:</div>
+                        <ul style="padding-left: 20px; color: #b4b4b4;">
+                            ${jm.suggestions.map(s => `<li>${s}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+                document.getElementById('jobMatchContainer').innerHTML = html;
+            } else {
+                document.getElementById('jobMatchContainer').innerHTML = '<p style="color: grey; font-style: italic;">No job description provided, skipping detailed match analysis.</p>';
+            }
+
+            // Skills
+            const skillsHTML = data.skillGaps.map(s => `
+                <span class="skill-tag ${s.status === 'present' ? 'skill-present' : 'skill-missing'}">
+                    ${s.name} (${s.status === 'present' ? 'Present' : 'Missing'})
+                </span>
+            `).join('');
+            document.getElementById('skillsContainer').innerHTML = skillsHTML;
+
+            // Length
+            const len = data.resumeLength;
+            document.getElementById('lengthContainer').innerHTML = `
+                <div class="feedback-text">
+                    <strong>${len.wordCount} words</strong><br>
+                    <span style="${len.status.includes('Optimal') ? 'color: #10b981;' : 'color: #f59e0b;'}">${len.status}</span><br>
+                    <span style="font-size: 13px; color: #b4b4b4;">${len.advice}</span>
+                </div>
+            `;
+        }
+
+        function setScore(id, value) {
+            const circle = document.getElementById(id + 'Circle');
+            const text = document.getElementById(id + 'Text');
+            // Check undefined and default to 0
+            const val = value || 0;
+
+            // Calculate stroke dash array (100 is circumference approx in this viewBox setup 0-100% logic)
+            // Stroke dasharray="current, 100"
+            circle.setAttribute('stroke-dasharray', `${val}, 100`);
+            text.textContent = `${val}%`;
+
+            // Color logic
+            circle.classList.remove('stroke-green', 'stroke-yellow', 'stroke-red');
+            if (val >= 80) circle.classList.add('stroke-green');
+            else if (val >= 60) circle.classList.add('stroke-yellow');
+            else circle.classList.add('stroke-red');
+        }
+
+    </script>
+</body>
+
+</html>
+
+
